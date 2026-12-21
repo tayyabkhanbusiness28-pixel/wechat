@@ -1,18 +1,21 @@
 import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import nextEnv from "@next/env";
 import next from "next";
 import { Server } from "socket.io";
 import { jwtVerify } from "jose";
 import { registerSocketHandlers } from "./src/socket/handlers.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { loadEnvConfig } = nextEnv;
-loadEnvConfig(process.cwd());
+loadEnvConfig(__dirname);
 
 const dev = !process.argv.includes("--prod") && process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "0.0.0.0";
 const port = Number(process.env.PORT || 3000);
 
-const app = next({ dev, hostname, port });
+const app = next({ dev, dir: __dirname, hostname, port });
 const handle = app.getRequestHandler();
 
 function parseCookieToken(cookieHeader = "") {

@@ -1,9 +1,27 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import nextEnv from "@next/env";
 import mongoose from "mongoose";
 
 const cached = globalThis.__chatwaveMongoose || (globalThis.__chatwaveMongoose = { conn: null, promise: null });
 
+function resolveMongoUri() {
+  if (process.env.MONGODB_URI) return process.env.MONGODB_URI;
+  try {
+    const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+    nextEnv.loadEnvConfig(appDir);
+    if (process.env.MONGODB_URI) return process.env.MONGODB_URI;
+  } catch {
+    // Ignore env reload errors in bundled runtimes
+  }
+  if (process.env.NODE_ENV !== "production") {
+    return "mongodb://127.0.0.1:27017/chatwave";
+  }
+  return "";
+}
+
 export async function connectDB() {
-  const uri = process.env.MONGODB_URI;
+  const uri = resolveMongoUri();
   if (!uri) {
     throw new Error("MONGODB_URI environment variable is not configured.");
   }
